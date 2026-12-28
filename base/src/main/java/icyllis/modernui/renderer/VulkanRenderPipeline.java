@@ -59,25 +59,18 @@ public final class VulkanRenderPipeline extends RenderPipeline {
     }
 
     @Override
-    public boolean requiresPerSurfaceRecording() {
-        // we use batching, don't need per-surface
-        return false;
-    }
-
-    @Override
     public long getAdditionalWindowFlags() {
         return SDLVideo.SDL_WINDOW_VULKAN;
     }
 
     @Override
-    public void doRender(FrameTask[] tasks) {
+    public void doRender(FrameTask task) {
         ImmediateContext context = mImmediateContext;
         ArrayList<VulkanWindowSurface> surfaces = new ArrayList<>();
         ArrayList<VulkanBackendSemaphore> acquireSemaphores = new ArrayList<>();
-        for (var task : tasks) {
-            VulkanWindowSurface surface = (VulkanWindowSurface) task.surface;
+        for (var surface : task.surfaces) {
             if (surface != null) {
-                surfaces.add(surface);
+                surfaces.add((VulkanWindowSurface) surface);
             }
         }
         CommandBuffer currentCmdBuffer = null;
@@ -90,17 +83,15 @@ public final class VulkanRenderPipeline extends RenderPipeline {
             }
         }
         boolean taskAdded = false;
-        for (var task : tasks) {
-            Recording recording = task.surfaceBoundRecording;
-            if (recording != null) {
-                if (context.addTask(recording)) {
-                    taskAdded = true;
-                } else {
-                    LOGGER.error("Failed to add draw commands");
-                }
-                recording.close();
-                task.surfaceBoundRecording = null;
+        Recording recording = task.recording;
+        if (recording != null) {
+            if (context.addTask(recording)) {
+                taskAdded = true;
+            } else {
+                LOGGER.error("Failed to add draw commands");
             }
+            recording.close();
+            task.recording = null;
         }
 
         if (!surfaces.isEmpty()) {

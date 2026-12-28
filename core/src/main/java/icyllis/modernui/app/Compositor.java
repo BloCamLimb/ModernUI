@@ -89,7 +89,7 @@ public final class Compositor {
         if (recordingContext == null) {
             return;
         }
-        ArrayList<FrameTask> frameTasks = new ArrayList<>();
+        ArrayList<WindowSurface> surfaces = new ArrayList<>();
 
         for (int i = 0; i < mAllStages.size(); i++) {
             WindowStage stage = mAllStages.get(i);
@@ -98,6 +98,10 @@ public final class Compositor {
             }
 
             WindowSurface surface = stage.getSurface();
+
+            if (surface == null) {
+                continue;
+            }
 
             surface.waitForPresentation();
 
@@ -114,22 +118,13 @@ public final class Compositor {
 
             surface.prepareForPresentation();
 
-            FrameTask task = new FrameTask();
-            task.surface = surface;
-            if (mRenderPipeline.requiresPerSurfaceRecording()) {
-                task.surfaceBoundRecording = recordingContext.snap();
-            }
-            frameTasks.add(task);
+            surfaces.add(surface);
         }
 
-        if (!frameTasks.isEmpty()) {
-            if (!mRenderPipeline.requiresPerSurfaceRecording()) {
-                assert frameTasks.get(0).surfaceBoundRecording == null;
-                // all tasks go to the first window surface
-                frameTasks.get(0).surfaceBoundRecording = recordingContext.snap();
-            }
-            mRenderPipeline.postRender(frameTasks.toArray(new FrameTask[frameTasks.size()]));
-        }
+        FrameTask task = new FrameTask();
+        task.recording = recordingContext.snap();
+        task.surfaces = surfaces;
+        mRenderPipeline.postRender(task);
     }
 
     @Nullable

@@ -34,17 +34,17 @@ import static icyllis.modernui.util.Log.LOGGER;
 
 public final class RenderThread extends LooperThread {
 
-    private GLManager mGLManager;
+    private EGLManager mEGLManager;
     private VulkanManager mVulkanManager;
 
     private ImmediateContext mImmediateContext;
     private RenderPipeline mRenderPipeline;
     private CountDownLatch mCountDownLatch;
 
-    public RenderThread(GLManager glManager, VulkanManager vulkanManager,
+    public RenderThread(EGLManager eglManager, VulkanManager vulkanManager,
                         CountDownLatch latch) {
         super("Render-Thread");
-        mGLManager = glManager;
+        mEGLManager = eglManager;
         mVulkanManager = vulkanManager;
         mCountDownLatch = latch;
     }
@@ -54,11 +54,13 @@ public final class RenderThread extends LooperThread {
         try {
             ContextOptions options = new ContextOptions();
             options.mLogger = LoggerFactory.getLogger("Arc3D");
+            //TODO frame version not implement
+            options.mMaxCommandBuffersInflight = 2;
             @SharedPtr final ImmediateContext dc;
             if (mVulkanManager != null) {
                 dc = mVulkanManager.createContext(options);
             } else {
-                dc = mGLManager.createContext(options);
+                dc = mEGLManager.createContext(options);
             }
             if (dc == null) {
                 LOGGER.error(MARKER, "Failed to create ImmediateContext");
@@ -79,7 +81,7 @@ public final class RenderThread extends LooperThread {
                 mRenderPipeline = new VulkanRenderPipeline(getLooper(), mImmediateContext, mVulkanManager);
                 LOGGER.debug(MARKER, "Vulkan caps: {}", sb);
             } else {
-                mRenderPipeline = new GLRenderPipeline(getLooper(), mImmediateContext, mGLManager);
+                mRenderPipeline = new GLRenderPipeline(getLooper(), mImmediateContext, mEGLManager);
                 LOGGER.debug(MARKER, "GL caps: {}", sb);
             }
         } finally {
@@ -99,8 +101,8 @@ public final class RenderThread extends LooperThread {
     }
 
     @RawPtr
-    public GLManager getGLManager() {
-        return mGLManager;
+    public EGLManager getGLManager() {
+        return mEGLManager;
     }
 
     @RawPtr

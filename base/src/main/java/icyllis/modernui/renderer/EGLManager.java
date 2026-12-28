@@ -48,24 +48,18 @@ import static org.lwjgl.sdl.SDLVideo.*;
 import static org.lwjgl.system.MemoryUtil.NULL;
 
 /**
- * This class contains the shared global WGL or EGL context.
+ * This class contains the shared global EGL context.
  *
  * @hidden
  */
 @ApiStatus.Internal
-public final class GLManager {
+public final class EGLManager {
 
-    // used only for WGL
-    private long mBootstrapWindow;
-    // EGLContext/HGLRC
+    // EGLSurface
+    private long mOffscreenWindow;
+    // EGLContext
     private long mGLContext;
     private Supplier<Object> mCapsCreator;
-
-    // On Windows:
-    //   windows: WGL + GL;  EGL + GLES (ANGLE)
-    //   offscreen: EGL + GLES (ANGLE)
-    // On FreeBSD/Linux:
-    //   offscreen, x11, wayland: EGL + GL/GLES
 
     public void initializeGL() {
         if (mGLContext != NULL) {
@@ -84,12 +78,12 @@ public final class GLManager {
         Log.LOGGER.debug(GLUtil.MARKER, "Loaded GL library, path: {}", libraryPath);
 
         // for offscreen, this is pbuffer surface
-        mBootstrapWindow = SDL_CreateWindow(
+        mOffscreenWindow = SDL_CreateWindow(
                 "OpenGL Offscreen Context", 64, 64,
                 SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN | SDL_WINDOW_BORDERLESS
         );
-        if (mBootstrapWindow == NULL) {
-            throw new IllegalStateException("Failed to create bootstrap window for OpenGL context setup");
+        if (mOffscreenWindow == NULL) {
+            throw new IllegalStateException("Failed to create offscreen window for OpenGL context setup");
         }
 
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG);
@@ -98,7 +92,7 @@ public final class GLManager {
         long context = NULL;
         for (int minor = 6; minor >= 0; minor--) {
             SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, minor);
-            context = SDL_GL_CreateContext(mBootstrapWindow);
+            context = SDL_GL_CreateContext(mOffscreenWindow);
             if (context != NULL) {
                 break;
             }
@@ -106,7 +100,7 @@ public final class GLManager {
         if (context == NULL) {
             SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
             SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
-            context = SDL_GL_CreateContext(mBootstrapWindow);
+            context = SDL_GL_CreateContext(mOffscreenWindow);
             if (context == NULL) {
                 throw new IllegalStateException("OpenGL 3.3 Core is not available");
             }
@@ -128,11 +122,7 @@ public final class GLManager {
 
     @RenderThread
     public boolean makeCurrent(long window) {
-        return SDL_GL_MakeCurrent(window != NULL ? window : mBootstrapWindow, mGLContext);
-    }
-
-    public boolean swapBuffers(long window) {
-        return SDL_GL_SwapWindow(window);
+        return SDL_GL_MakeCurrent(window != NULL ? window : mOffscreenWindow, mGLContext);
     }
 
     @Nullable
@@ -204,9 +194,9 @@ public final class GLManager {
     }
 
     public void destroy() {
-        if (mBootstrapWindow != NULL) {
-            SDL_DestroyWindow(mBootstrapWindow);
-            mBootstrapWindow = NULL;
+        if (mOffscreenWindow != NULL) {
+            SDL_DestroyWindow(mOffscreenWindow);
+            mOffscreenWindow = NULL;
         }
         if (mGLContext != NULL) {
             SDL_GL_DestroyContext(mGLContext);

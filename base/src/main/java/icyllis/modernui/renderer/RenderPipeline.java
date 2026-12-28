@@ -73,7 +73,7 @@ public abstract class RenderPipeline {
     // Render thread
     protected boolean handleMessage(@NonNull Message msg) {
         switch (msg.what) {
-            case MSG_RENDER -> doRender((FrameTask[]) msg.obj);
+            case MSG_RENDER -> doRender((FrameTask) msg.obj);
         }
 
         return true;
@@ -83,17 +83,14 @@ public abstract class RenderPipeline {
     @Nullable
     public abstract WindowSurface createWindowSurface(long window);
 
-    // UI thread
-    public abstract boolean requiresPerSurfaceRecording();
-
     public abstract long getAdditionalWindowFlags();
 
     // UI thread
-    public void postRender(FrameTask[] tasks) {
-        Message.obtain(mRenderHandler, MSG_RENDER, tasks)
+    public void postRender(FrameTask task) {
+        Message.obtain(mRenderHandler, MSG_RENDER, task)
                 .sendToTarget();
     }
 
     // Render thread
-    public abstract void doRender(FrameTask[] tasks);
+    public abstract void doRender(FrameTask tasks);
 }

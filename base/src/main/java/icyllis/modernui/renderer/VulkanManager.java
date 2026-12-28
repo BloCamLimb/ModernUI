@@ -182,16 +182,22 @@ public final class VulkanManager implements AutoCloseable {
             final IntBuffer pCount = stack.mallocInt(1);
             VKUtil._CHECK_(vkEnumerateDeviceExtensionProperties(mPhysicalDevice, (ByteBuffer) null, pCount, null));
             final int count = pCount.get(0);
-            final VkExtensionProperties.Buffer properties = VkExtensionProperties.malloc(count, stack);
+            final VkExtensionProperties.Buffer properties = VkExtensionProperties.malloc(count);
             VKUtil._CHECK_(vkEnumerateDeviceExtensionProperties(mPhysicalDevice, (ByteBuffer) null, pCount,
                     properties));
             extensionNames = memAllocPointer(count);
             for (var prop : properties) {
                 String name = prop.extensionNameString();
-                extensionNames.put(prop.extensionName());
+                if (name.equals(VK_EXT_BLEND_OPERATION_ADVANCED_EXTENSION_NAME) ||
+                        name.equals(KHRSwapchain.VK_KHR_SWAPCHAIN_EXTENSION_NAME) ||
+                        name.equals(KHRPresentWait.VK_KHR_PRESENT_WAIT_EXTENSION_NAME) ||
+                        name.equals(KHRPresentId.VK_KHR_PRESENT_ID_EXTENSION_NAME)) {
+                    extensionNames.put(prop.extensionName());
+                }
                 mDeviceExtensions.putIfAbsent(name, prop.specVersion());
             }
             extensionNames.flip();
+            properties.free();
         }
 
         LOGGER.info(MARKER, "Enumerated {} device extensions", mDeviceExtensions.size());
@@ -213,6 +219,16 @@ public final class VulkanManager implements AutoCloseable {
                     .sType$Default());
         } else {
             LOGGER.info(MARKER, "Disabled {}", VK_EXT_BLEND_OPERATION_ADVANCED_EXTENSION_NAME);
+        }
+        if (mDeviceExtensions.getInt(KHRPresentWait.VK_KHR_PRESENT_WAIT_EXTENSION_NAME) >= 0) {
+            mPhysicalDeviceFeatures2.pNext(VkPhysicalDevicePresentWaitFeaturesKHR
+                    .calloc()
+                    .sType$Default());
+        }
+        if (mDeviceExtensions.getInt(KHRPresentId.VK_KHR_PRESENT_ID_EXTENSION_NAME) >= 0) {
+            mPhysicalDeviceFeatures2.pNext(VkPhysicalDevicePresentIdFeaturesKHR
+                    .calloc()
+                    .sType$Default());
         }
 
         vkGetPhysicalDeviceFeatures2(mPhysicalDevice, mPhysicalDeviceFeatures2);

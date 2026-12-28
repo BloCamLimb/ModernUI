@@ -23,15 +23,17 @@ import icyllis.arc3d.core.SharedPtr;
 import icyllis.arc3d.granite.Recording;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Collections;
+import java.util.List;
+
 /**
- * Submission and presentation info about one window.
+ * Submission and presentation info about all windows.
  */
 public final class FrameTask {
 
-    @RawPtr
-    public WindowSurface surface;
-
     @SharedPtr
     @Nullable
-    public Recording surfaceBoundRecording;
+    public Recording recording;
+
+    public List<@RawPtr WindowSurface> surfaces = Collections.emptyList();
 }
