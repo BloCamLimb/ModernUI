@@ -16,7 +16,6 @@ module icyllis.modernui.core {
     // Compile only
     requires static org.jetbrains.annotations;
     requires static org.jspecify;
-    requires org.lwjgl.sdl;
 
     exports icyllis.modernui;
     exports icyllis.modernui.app;

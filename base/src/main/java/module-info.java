@@ -22,7 +22,6 @@ module icyllis.modernui.base {
     requires static org.lwjgl.tinyfd;
 
     requires static org.lwjgl.opengl;
-    requires static org.lwjgl.opengles;
     requires static org.lwjgl.vulkan;
 
     //TODO delete fastutil

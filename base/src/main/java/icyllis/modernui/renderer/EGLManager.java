@@ -32,7 +32,6 @@ import org.lwjgl.opengl.GLCapabilities;
 import org.lwjgl.opengl.GLDebugMessageAMDCallback;
 import org.lwjgl.opengl.GLDebugMessageARBCallback;
 import org.lwjgl.opengl.GLDebugMessageCallback;
-import org.lwjgl.opengles.GLES;
 import org.lwjgl.system.SharedLibrary;
 
 import java.util.function.Supplier;
@@ -61,7 +60,7 @@ public final class EGLManager {
     private long mGLContext;
     private Supplier<Object> mCapsCreator;
 
-    public void initializeGL() {
+    public void initialize() {
         if (mGLContext != NULL) {
             return;
         }
@@ -110,10 +109,6 @@ public final class EGLManager {
         mCapsCreator = GL::createCapabilities;
 
         SDL_GL_MakeCurrent(NULL, NULL);
-    }
-
-    public void initializeGLES() {
-        GLES.getFunctionProvider();
     }
 
     public long getGLContext() {
